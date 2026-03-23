@@ -1,0 +1,15 @@
+packages:
+  "framer-motion": "For page transitions and smooth UI interactions"
+  "react-hook-form": "For complex multi-step registration form state"
+  "@hookform/resolvers": "For Zod validation with react-hook-form"
+  "zod": "For form validation schemas"
+
+images:
+  - path: "artifacts/sxm-nautic/public/images/logo-mark.png"
+    description: "Minimalist, modern logo mark for a nautical center. Abstract wave or boat shape in deep navy blue and vibrant teal on a transparent background. Premium and trustworthy."
+    aspect_ratio: "1:1"
+
+notes:
+  - Using generated React Query hooks from @workspace/api-client-react
+  - Implementing a custom lightweight i18n context for EN, FR, ES, NL
+  - Assuming API runs on /api as per the proxy setup

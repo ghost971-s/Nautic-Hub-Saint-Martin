@@ -1,22 +1,27 @@
 openapi: 3.1.0
 info:
-  # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: SXM Nautic Center API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: providers
+    description: Provider directory
+  - name: listings
+    description: Boat/parts listings
+  - name: categories
+    description: Service categories
+
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -24,6 +29,157 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /categories:
+    get:
+      operationId: listCategories
+      tags: [categories]
+      summary: List all service categories
+      responses:
+        "200":
+          description: List of categories
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Category"
+
+  /providers:
+    get:
+      operationId: listProviders
+      tags: [providers]
+      summary: List all providers, optionally filtered by category
+      parameters:
+        - name: categoryId
+          in: query
+          required: false
+          schema:
+            type: integer
+        - name: location
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: serviceType
+          in: query
+          required: false
+          schema:
+            $ref: "#/components/schemas/ServiceType"
+      responses:
+        "200":
+          description: List of providers
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Provider"
+
+    post:
+      operationId: createProvider
+      tags: [providers]
+      summary: Register a new provider
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateProviderInput"
+      responses:
+        "201":
+          description: Provider created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Provider"
+        "400":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /providers/{id}:
+    get:
+      operationId: getProvider
+      tags: [providers]
+      summary: Get a single provider by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Provider found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProviderWithListings"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /listings:
+    get:
+      operationId: listListings
+      tags: [listings]
+      summary: List all listings, optionally filtered
+      parameters:
+        - name: providerId
+          in: query
+          required: false
+          schema:
+            type: integer
+        - name: serviceType
+          in: query
+          required: false
+          schema:
+            $ref: "#/components/schemas/ServiceType"
+        - name: categoryId
+          in: query
+          required: false
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: List of listings
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Listing"
+
+    post:
+      operationId: createListing
+      tags: [listings]
+      summary: Add a listing (boat unit or spare part)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateListingInput"
+      responses:
+        "201":
+          description: Listing created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Listing"
+        "400":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
 components:
   schemas:
     HealthStatus:
@@ -34,3 +190,245 @@ components:
       required:
         - status
 
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+        details:
+          type: string
+      required:
+        - error
+
+    ServiceType:
+      type: string
+      enum:
+        - Rental
+        - Charter
+        - Repair
+        - Maintenance
+        - Chandlery
+        - Parts
+
+    LocationArea:
+      type: string
+      enum:
+        - Marigot
+        - Simpson Bay
+        - Grand Case
+        - Oyster Pond
+        - Cole Bay
+        - Other
+
+    Category:
+      type: object
+      properties:
+        id:
+          type: integer
+        slug:
+          type: string
+        nameEn:
+          type: string
+        nameFr:
+          type: string
+        nameEs:
+          type: string
+        nameNl:
+          type: string
+        icon:
+          type: string
+        serviceTypes:
+          type: array
+          items:
+            $ref: "#/components/schemas/ServiceType"
+      required:
+        - id
+        - slug
+        - nameEn
+        - nameFr
+        - nameEs
+        - nameNl
+        - icon
+        - serviceTypes
+
+    Provider:
+      type: object
+      properties:
+        id:
+          type: integer
+        companyName:
+          type: string
+        taxId:
+          type: string
+        location:
+          $ref: "#/components/schemas/LocationArea"
+        address:
+          type: string
+        phone:
+          type: string
+        email:
+          type: string
+        website:
+          type: string
+        categoryId:
+          type: integer
+        serviceTypes:
+          type: array
+          items:
+            $ref: "#/components/schemas/ServiceType"
+        descriptionEn:
+          type: string
+        descriptionFr:
+          type: string
+        descriptionEs:
+          type: string
+        descriptionNl:
+          type: string
+        verified:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - companyName
+        - location
+        - categoryId
+        - serviceTypes
+        - verified
+        - createdAt
+
+    ProviderWithListings:
+      allOf:
+        - $ref: "#/components/schemas/Provider"
+        - type: object
+          properties:
+            listings:
+              type: array
+              items:
+                $ref: "#/components/schemas/Listing"
+          required:
+            - listings
+
+    CreateProviderInput:
+      type: object
+      properties:
+        companyName:
+          type: string
+        taxId:
+          type: string
+        location:
+          $ref: "#/components/schemas/LocationArea"
+        address:
+          type: string
+        phone:
+          type: string
+        email:
+          type: string
+        website:
+          type: string
+        categoryId:
+          type: integer
+        serviceTypes:
+          type: array
+          items:
+            $ref: "#/components/schemas/ServiceType"
+        descriptionEn:
+          type: string
+        descriptionFr:
+          type: string
+        descriptionEs:
+          type: string
+        descriptionNl:
+          type: string
+      required:
+        - companyName
+        - location
+        - categoryId
+        - serviceTypes
+
+    Listing:
+      type: object
+      properties:
+        id:
+          type: integer
+        providerId:
+          type: integer
+        serviceType:
+          $ref: "#/components/schemas/ServiceType"
+        nameEn:
+          type: string
+        nameFr:
+          type: string
+        nameEs:
+          type: string
+        nameNl:
+          type: string
+        descriptionEn:
+          type: string
+        descriptionFr:
+          type: string
+        descriptionEs:
+          type: string
+        descriptionNl:
+          type: string
+        pricePerDay:
+          type: number
+        currency:
+          type: string
+        available:
+          type: boolean
+        imageUrl:
+          type: string
+        specs:
+          type: object
+          additionalProperties: true
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - providerId
+        - serviceType
+        - nameEn
+        - available
+        - createdAt
+
+    CreateListingInput:
+      type: object
+      properties:
+        providerId:
+          type: integer
+        serviceType:
+          $ref: "#/components/schemas/ServiceType"
+        nameEn:
+          type: string
+        nameFr:
+          type: string
+        nameEs:
+          type: string
+        nameNl:
+          type: string
+        descriptionEn:
+          type: string
+        descriptionFr:
+          type: string
+        descriptionEs:
+          type: string
+        descriptionNl:
+          type: string
+        pricePerDay:
+          type: number
+        currency:
+          type: string
+        available:
+          type: boolean
+        imageUrl:
+          type: string
+        specs:
+          type: object
+          additionalProperties: true
+      required:
+        - providerId
+        - serviceType
+        - nameEn
